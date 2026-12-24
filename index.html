@@ -1,0 +1,311 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#0c1512">
+<style>body{margin:0}[hidden]{display:none!important}</style>
+<title>Die 5 Ls und Michelle</title>
+<meta name="claude:search" content="Punkte-App für das Trinkspiel Leberschuss. Spieler anlegen, rot geschnipste und kassierte Treffer zählen, Rangliste live ansehen und Zweierteam-Turniere mit zufälliger Auslosung spielen.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Figtree:wght@400;600;800&display=swap">
+<style>
+/* Layout: eine Spalte, zwei Reiter, große Daumen-Knöpfe */
+:root{--bg:#f3f6f4;--card:#fff;--fg:#10201a;--mute:#52665d;--line:#cfdcd5;--red:#d0182f;--gold:#f2b705;--on:#fff}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0c1512;--card:#15221d;--fg:#eef5f1;--mute:#9db3a8;--line:#2a3d34;--red:#f0394f;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0c1512;--card:#15221d;--fg:#eef5f1;--mute:#9db3a8;--line:#2a3d34;--red:#f0394f;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:16px/1.45 Figtree,system-ui,sans-serif;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 40px}
+main{max-width:520px;margin:0 auto}
+h1,h2,h3{font-family:"Lilita One",Figtree,sans-serif;font-weight:400;margin:0;text-wrap:balance}
+h1{font-size:2rem;line-height:1.1}h2{font-size:1.3rem;margin:22px 0 8px}h3{font-size:1.05rem;margin:14px 0 6px;color:var(--mute)}
+#status{color:var(--mute);font-size:.85rem;margin:6px 0 14px}
+button,input{font:inherit;color:inherit;border-radius:10px;border:1px solid var(--line);background:var(--card);min-height:44px;padding:8px 12px}
+button{cursor:pointer;font-weight:600}button:disabled{opacity:.45;cursor:default}
+button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:1px}
+.red{background:var(--red);border-color:var(--red);color:var(--on)}
+nav,.row{display:flex;gap:8px;align-items:center}
+nav button{flex:1}nav button[aria-selected=true]{background:var(--fg);color:var(--bg)}
+.row input{flex:1;min-width:0}
+ul{list-style:none;margin:10px 0;padding:0;display:grid;gap:8px}
+li.p{display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 8px 8px 12px}
+.name{flex:1;min-width:0;overflow-wrap:anywhere;font-weight:600}
+.num{font-family:"Lilita One",sans-serif;font-size:1.7rem;color:var(--red);min-width:2ch;text-align:right;font-variant-numeric:tabular-nums}
+.stat{display:flex;align-items:center;gap:8px;width:100%}.label{flex:1;min-width:0}
+.sub{display:block;font-weight:400;font-size:.8rem;color:var(--mute)}
+.pick{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.pick button[aria-pressed=true]{background:var(--fg);color:var(--bg)}
+.match{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px;display:grid;gap:6px;margin-bottom:8px}
+.match button{text-align:left;width:100%}
+.match button.win{background:var(--gold);border-color:var(--gold);color:#1a1400}
+.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;background:var(--card);font-variant-numeric:tabular-nums}th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:center}th:nth-child(2),td:nth-child(2){text-align:left}
+.mute{color:var(--mute);font-size:.9rem}
+.link{border:0;background:none;color:var(--mute);text-decoration:underline;font-weight:400}
+</style>
+</head><body>
+<main>
+<h1>Die 5 Ls und Michelle</h1>
+<p id="status" role="status">Verbinde…</p>
+<form id="gate" class="row" hidden><input id="code" placeholder="Gruppencode" aria-label="Gruppencode" autocapitalize="off" autocomplete="off"><button class="red">Beitreten</button></form>
+<div id="app">
+<nav><button id="tabS" aria-selected="true">Rangliste</button><button id="tabT" aria-selected="false">Turnier</button></nav>
+
+<section id="viewS">
+  <h2>Rote Treffer</h2>
+  <ul id="list"></ul>
+  <p id="empty" class="mute">Noch keine Spieler. Leg unten den ersten an.</p>
+  <form id="addForm" class="row"><input id="pname" maxlength="30" placeholder="Name" aria-label="Name des neuen Spielers" autocomplete="off"><button class="red">Spieler anlegen</button></form>
+  <p><button id="edit">Spieler löschen</button></p>
+</section>
+
+<section id="viewT" hidden>
+  <h2>Neues Turnier</h2>
+  <p class="mute">Spieler antippen. Die Zweierteams werden zufällig ausgelost.</p>
+  <div id="pick" class="pick"></div>
+  <p><button class="link" id="all">Alle auswählen</button></p>
+  <div class="pick" role="group" aria-label="Modus"><button id="mLiga" aria-pressed="true">Jeder gegen jeden</button><button id="mKo" aria-pressed="false">K.o.</button></div>
+  <button class="red" id="draw" disabled>Teams auslosen</button>
+  <p id="hint" class="mute"></p>
+  <div id="tour"></div>
+</section>
+</div>
+</main>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="config.js"></script>
+<script>
+(function(){
+const $=id=>document.getElementById(id);
+const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e};
+let db=null,players=[],counts={},tours=[],picked=new Set(),editing=false,showOld=null,armed=null,mode='liga';
+let dev;try{dev=localStorage.getItem('dev')}catch(e){}
+if(!dev){dev=Math.random().toString(36).slice(2,10);try{localStorage.setItem('dev',dev)}catch(e){}}
+const mine={},queue={};
+
+const say=t=>$('status').textContent=t;
+function fail(e){
+  if(e&&e.code==='permission-denied')say('Nicht gespeichert: Die Firebase-Regeln erlauben das nicht.');
+  else if(e&&e.code==='resource-exhausted')say('Das Tageslimit von Firebase ist erreicht.');
+  else say('Nicht gespeichert. Prüf deine Verbindung und versuch es noch mal.');
+}
+const name=id=>(players.find(p=>p.id===id)||{}).name||'?';
+const total=(id,f='n')=>Object.values(counts).filter(c=>c.p===id).reduce((s,c)=>s+c[f],0);
+const titles=id=>tours.filter(t=>{const c=champion(t);return c!=null&&t.teams[c].m.includes(id)}).length;
+const active=()=>players.filter(p=>!p.weg);
+
+/* Jedes Handy schreibt nur seinen eigenen Zähler, so geht nichts verloren */
+function hit(pid,f,delta){
+  const key=pid+'_'+dev;
+  if(!mine[key])mine[key]={p:pid,n:counts[key]?counts[key].n:0,k:counts[key]?counts[key].k:0};
+  mine[key][f]+=delta;
+  counts[key]={...mine[key]};render();
+  queue[key]=(queue[key]||Promise.resolve()).then(()=>db.doc('counts/'+key).set({...mine[key]})).catch(fail);
+}
+
+/* Turnierbaum mit Freilosen */
+function seeds(size){let s=[0];while(s.length<size){const n=s.length*2;s=s.flatMap(x=>[x,n-1-x])}return s}
+function bracket(t){
+  const size=2**Math.ceil(Math.log2(t.teams.length));
+  let cur=seeds(size).map(i=>i<t.teams.length?i:'frei');
+  const rounds=[];
+  for(let r=0;cur.length>1;r++){
+    const ms=[],next=[];
+    for(let m=0;m<cur.length/2;m++){
+      const a=cur[2*m],b=cur[2*m+1],key=r+'_'+m;
+      let w=(t.wins||{})[key];
+      if(w!==a&&w!==b||typeof w!=='number')w=null;
+      if(a==='frei')w=b;else if(b==='frei')w=a;
+      ms.push({a,b,w,key});next.push(w);
+    }
+    rounds.push(ms);cur=next;
+  }
+  return{rounds,champ:cur[0]};
+}
+/* Jeder gegen jeden: Spielplan in Runden, 3 Punkte je Sieg, 0 je Niederlage, bei Gleichstand direkter Vergleich */
+function league(t){
+  const ring=t.teams.map((_,i)=>i);if(ring.length%2)ring.push(null);
+  const games=[];
+  for(let r=0;r<ring.length-1;r++){
+    for(let i=0;i<ring.length/2;i++){
+      const a=ring[i],b=ring[ring.length-1-i];
+      if(a==null||b==null)continue;
+      const key=Math.min(a,b)+'-'+Math.max(a,b),v=(t.wins||{})[key];
+      games.push({a,b,key,w:v===a||v===b?v:null});
+    }
+    ring.splice(1,0,ring.pop());
+  }
+  const rows=t.teams.map((_,i)=>{
+    const mineG=games.filter(g=>g.w!=null&&(g.a===i||g.b===i)),win=mineG.filter(g=>g.w===i).length;
+    return{i,sp:mineG.length,win,lose:mineG.length-win};
+  });
+  for(const x of rows){
+    const tied=rows.filter(y=>y.win===x.win).map(y=>y.i);
+    x.direct=games.filter(g=>g.w===x.i&&tied.includes(g.a)&&tied.includes(g.b)).length;
+  }
+  rows.sort((a,b)=>b.win-a.win||b.direct-a.direct||a.lose-b.lose);
+  const same=(a,b)=>a.win===b.win&&a.direct===b.direct&&a.lose===b.lose;
+  rows.forEach((x,n)=>x.rank=n&&same(x,rows[n-1])?rows[n-1].rank:n+1);
+  const done=games.every(g=>g.w!=null);
+  return{games,rows,done,champ:done&&!(rows[1]&&rows[1].rank===1)?rows[0].i:null};
+}
+function champion(t){return t.typ==='liga'?league(t).champ:bracket(t).champ}
+
+function render(){
+  const list=$('list');list.textContent='';
+  const sorted=active().sort((a,b)=>total(b.id)-total(a.id)||a.name.localeCompare(b.name,'de'));
+  $('empty').hidden=sorted.length>0;
+  for(const p of sorted){
+    const li=el('li','p'),n=el('span','name',p.name),t=titles(p.id);
+    if(t)n.append(el('span','sub',t+(t===1?' Turniersieg':' Turniersiege')));
+    li.append(n);
+    if(editing){
+      const d=el('button',null,armed===p.id?'Wirklich?':'Löschen');
+      d.onclick=()=>{if(armed!==p.id){armed=p.id;render();return}armed=null;picked.delete(p.id);db.doc('players/'+p.id).update({weg:true}).catch(fail)};
+      li.append(d);
+    }else{
+      for(const[f,title,cls]of[['n','Rot geschnipst','red'],['k','Rot kassiert',null]]){
+        const row=el('div','stat'),minus=el('button',null,'−1'),plus=el('button',cls,'+1');
+        minus.disabled=total(p.id,f)<1;
+        minus.setAttribute('aria-label',title+' bei '+p.name+': eins abziehen');
+        plus.setAttribute('aria-label',title+' bei '+p.name+': eins dazu');
+        minus.onclick=()=>hit(p.id,f,-1);plus.onclick=()=>hit(p.id,f,1);
+        row.append(el('span','label',title),el('span','num',total(p.id,f)),minus,plus);
+        li.append(row);
+      }
+    }
+    list.append(li);
+  }
+  $('edit').textContent=editing?'Fertig':'Spieler löschen';
+  $('edit').hidden=!sorted.length;
+
+  const pick=$('pick');pick.textContent='';
+  for(const p of active()){
+    const b=el('button',null,p.name);b.setAttribute('aria-pressed',picked.has(p.id));
+    b.onclick=()=>{picked.has(p.id)?picked.delete(p.id):picked.add(p.id);render()};
+    pick.append(b);
+  }
+  const k=[...picked].filter(id=>active().some(p=>p.id===id)).length;
+  $('draw').disabled=!db||k<4||k%2!==0;
+  $('hint').textContent=k<4?k+' ausgewählt. Mindestens 4 nötig.':k%2?k+' ausgewählt. Noch eine Person dazu oder eine weg.':k+' ausgewählt, ergibt '+k/2+' Teams.';
+  renderTour();
+}
+
+function renderTour(){
+  const box=$('tour');box.textContent='';
+  const sorted=[...tours].sort((a,b)=>b.at-a.at);
+  const t=sorted.find(x=>x.id===showOld)||sorted[0];
+  if(!t)return;
+  const label=i=>i==='frei'?'Freilos':i==null?'offen':t.teams[i].m.map(name).join(' & ');
+  box.append(el('h2',null,'Turnier vom '+new Date(t.at).toLocaleDateString('de-DE')));
+  const liga=t.typ==='liga'?league(t):null,br=liga?null:bracket(t),champ=champion(t);
+  if(champ!=null)box.append(el('h2',null,'🏆 '+label(champ)));
+  else if(liga&&liga.done)box.append(el('h2',null,'Gleichstand an der Spitze'));
+  else box.append(el('p','mute','Gewinnerteam antippen. Nochmal antippen nimmt es zurück.'));
+  const matchCard=m=>{
+    const card=el('div','match');
+    for(const side of[m.a,m.b]){
+      const b=el('button',m.w!=null&&m.w===side?'win':null,label(side));
+      b.disabled=m.a==null||m.b==null;
+      b.onclick=()=>db.doc('turniere/'+t.id).update({wins:{[m.key]:m.w===side?-1:side}}).catch(fail);
+      card.append(b);
+    }
+    return card;
+  };
+  if(liga){
+    const tbl=el('table'),wrap=el('div','scroll');
+    const line=(cells,tag)=>{const tr=el('tr');cells.forEach(c=>tr.append(el(tag,null,c)));tbl.append(tr)};
+    line(['#','Team','Sp','S','N','Pkt'],'th');
+    liga.rows.forEach(x=>line([x.rank,label(x.i),x.sp,x.win,x.lose,3*x.win],'td'));
+    wrap.append(tbl);box.append(el('h3',null,'Tabelle'),wrap,el('h3',null,'Spiele'));
+    liga.games.forEach((g,n)=>box.append(el('p','mute','Spiel '+(n+1)),matchCard(g)));
+  }else br.rounds.forEach((ms,r)=>{
+    const left=br.rounds.length-r;
+    box.append(el('h3',null,left===1?'Finale':left===2?'Halbfinale':left===3?'Viertelfinale':'Runde '+(r+1)));
+    for(const m of ms){
+      if(m.a==='frei'||m.b==='frei'){box.append(el('p','mute',label(m.w)+' hat ein Freilos.'));continue}
+      box.append(matchCard(m));
+    }
+  });
+  const del=el('button',null,armed===t.id?'Wirklich löschen?':'Dieses Turnier löschen');
+  del.onclick=()=>{if(armed!==t.id){armed=t.id;render();return}armed=null;showOld=null;db.doc('turniere/'+t.id).delete().catch(fail)};
+  box.append(del);
+  const others=sorted.filter(x=>x.id!==t.id);
+  if(others.length){
+    box.append(el('h3',null,'Andere Turniere'));
+    const w=el('div','pick');
+    for(const o of others){
+      const c=champion(o);
+      const b=el('button',null,new Date(o.at).toLocaleDateString('de-DE')+(c!=null?' · '+o.teams[c].m.map(name).join(' & '):' · läuft'));
+      b.onclick=()=>{showOld=o.id;render()};w.append(b);
+    }
+    box.append(w);
+  }
+}
+
+function tab(t){$('viewS').hidden=t;$('viewT').hidden=!t;$('tabS').setAttribute('aria-selected',!t);$('tabT').setAttribute('aria-selected',t)}
+$('tabS').onclick=()=>tab(false);$('tabT').onclick=()=>tab(true);
+$('edit').onclick=()=>{editing=!editing;armed=null;render()};
+$('all').onclick=()=>{active().forEach(p=>picked.add(p.id));render()};
+const setMode=m=>{mode=m;$('mLiga').setAttribute('aria-pressed',m==='liga');$('mKo').setAttribute('aria-pressed',m==='ko')};
+$('mLiga').onclick=()=>setMode('liga');$('mKo').onclick=()=>setMode('ko');
+$('addForm').onsubmit=e=>{
+  e.preventDefault();
+  const v=$('pname').value.trim();
+  if(!v)return;
+  if(!db){say('Noch nicht verbunden, bitte kurz warten.');return}
+  if(active().some(p=>p.name.toLowerCase()===v.toLowerCase())){say('Den Namen gibt es schon.');return}
+  $('pname').value='';
+  db.collection('players').add({name:v}).catch(err=>{$('pname').value=v;fail(err)});
+};
+$('draw').onclick=()=>{
+  const ids=[...picked].filter(id=>active().some(p=>p.id===id));
+  for(let i=ids.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[ids[i],ids[j]]=[ids[j],ids[i]]}
+  const teams=[];for(let i=0;i<ids.length;i+=2)teams.push({m:[ids[i],ids[i+1]]});
+  showOld=null;picked.clear();render();
+  db.collection('turniere').add({at:Date.now(),typ:mode,teams,wins:{}}).catch(fail);
+};
+
+function connect(){
+  const cfg=window.FIREBASE_CONFIG;
+  if(!cfg||!cfg.projectId){say('Noch nicht eingerichtet: config.js ausfüllen (siehe Anleitung).');return null}
+  if(!window.firebase){say('Keine Internetverbindung. Bitte neu öffnen.');return null}
+  let code='';try{code=localStorage.getItem('code')||''}catch(e){}
+  if(code.length<10){
+    $('gate').hidden=false;$('app').hidden=true;say('Gib euren Gruppencode ein.');
+    $('gate').onsubmit=e=>{
+      e.preventDefault();const v=$('code').value.trim().toLowerCase();
+      if(!/^[a-z0-9-]{10,40}$/.test(v)){say('Mindestens 10 Zeichen: Buchstaben, Zahlen oder Bindestrich.');return}
+      try{localStorage.setItem('code',v)}catch(x){say('Dein Browser speichert nichts. Privaten Modus beenden.');return}
+      location.reload();
+    };
+    return null;
+  }
+  firebase.initializeApp(cfg);
+  const fs=firebase.firestore(),base='gruppen/'+code+'/';
+  return{
+    collection:c=>fs.collection(base+c),
+    doc:p=>{const d=fs.doc(base+p);return{set:x=>d.set(x),update:x=>d.set(x,{merge:true}),delete:()=>d.delete()}}
+  };
+}
+
+function start(){
+  const d=connect();
+  if(!d)return;
+  db=d;
+  const seen=new Set();
+  const timer=setTimeout(()=>say('Daten noch nicht erreichbar. Prüf deine Verbindung.'),10000);
+  const listen=(path,apply)=>db.collection(path).limit(1000).onSnapshot(s=>{
+    apply(s.docs.map(x=>({id:x.id,...x.data()})));render();
+    if(!s.metadata.fromCache){seen.add(path);if(seen.size===3){clearTimeout(timer);if(/Verbinde|erreichbar/.test($('status').textContent))say('● Live-Stand')}}
+  },()=>{clearTimeout(timer);say('Verbindung verloren. Bitte Seite neu öffnen.')});
+  listen('players',a=>players=a);
+  listen('counts',a=>{
+    counts={};
+    for(const c of a)counts[c.id]={p:c.p,n:Number(c.n)||0,k:Number(c.k)||0};
+    for(const key in mine)counts[key]={...mine[key]};
+  });
+  listen('turniere',a=>tours=a.filter(t=>Array.isArray(t.teams)));
+}
+render();start();
+})();
+</script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')</script>
+</body></html>
